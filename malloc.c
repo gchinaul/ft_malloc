@@ -1,109 +1,115 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   malloc.c                                           :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: gchinaul <gchinaul@student.42nice.fr>      +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/09/16 16:17:32 by gchinaul          #+#    #+#             */
+/*   Updated: 2026/09/16 16:17:32 by gchinaul         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
 #include "malloc.h"
 
-t_zone *g_zones = NULL;
-pthread_mutex_t g_mutex = PTHREAD_MUTEX_INITIALIZER;
+t_zone				*g_zones = NULL;
+pthread_mutex_t		g_mutex = PTHREAD_MUTEX_INITIALIZER;
 
-void
-*malloc(size_t nbytes) {
+static t_zone_type	get_zone_type(size_t nbytes)
+{
+	if (nbytes <= 992)
+		return (TINY);
+	if (nbytes <= 128 * 1024)
+		return (SMALL);
+	return (LARGE);
+}
 
-  Header       *p, *prevp;
-  size_t       nunits;
-  t_zone_type  type;
+static void	*allocate_from_zone(t_zone *zone, size_t nunits)
+{
+	t_header	*p;
+	t_header	*prevp;
 
-  if (nbytes == 0) {
-    return (NULL);
-  }
-
-  pthread_mutex_lock(&g_mutex);
-  nunits = (nbytes + sizeof(Header) -1) / sizeof(Header) + 1;
-
-  // 1024 - 32 = 992 nbytes
-  if (nbytes <= 992) {
-    type = TINY;
-  }
-
-  // 128 * 1024 = 128 kbytes
-  else if (nbytes <= 128 * 1024) {
-    type = SMALL;
-  }
-
-  // > 128 kbytes use now mmap and memo sys
-  else {
-    type = LARGE;
-  }
-
-  if (type == LARGE) {
-    
-    Header *up = morecore(type, nunits);
-    pthread_mutex_unlock(&g_mutex);
-
-    if (!up) {
-      return (NULL);
-    }
-
-    return (void *)(up + 1);
-  }
-
-  //search for free zone, used zone, no malloc zone
-  t_zone *zone = g_zones;
-  while (zone) {
-
-    if (zone->type == type) {
-
-      if ((prevp = zone->freep) == NULL) {
-	zone->base.s.ptr = zone->freep = prevp = &zone->base;
-	zone->base.s.size = 0;
-      }
-
-      for (p = prevp->s.ptr; ; prevp = p, p = p->s.ptr) {
-	if (p->s.free && p->s.size >= nunits) {
-	  if (p->s.size == nunits) {
-	    prevp->s.ptr = p->s.ptr;
-	  }
-
-	  else {
-	    p->s.size -= nunits;
-	    p += p->s.size;
-	    p->s.size = nunits;
-	  }
-
-	  p->s.free = 0;
-	  zone->freep = prevp;
-	  pthread_mutex_unlock(&g_mutex);
-
-	  return (void *)(p + 1);
+	prevp = zone->freep;
+	p = prevp->s.ptr;
+	while (p != prevp)
+	{
+		if (p->s.free && p->s.size >= nunits)
+			break ;
+		prevp = p;
+		p = p->s.ptr;
 	}
-
-	if (p == zone->freep) {
-	  break;
+	if (!(p->s.free && p->s.size >= nunits))
+		return (NULL);
+	if (p->s.size == nunits)
+		prevp->s.ptr = p->s.ptr;
+	else
+	{
+		p->s.size -= nunits;
+		p += p->s.size;
+		p->s.size = nunits;
 	}
-      }
-    }
-    zone = zone->next;
-  }
+	p->s.free = 0;
+	zone->freep = prevp;
+	return (p + 1);
+}
 
-  //search failed ? morecore have new memory zone sys
-  Header *up = morecore(type, nunits);
+static void	*find_and_allocate(t_zone_type type, size_t nunits)
+{
+	t_zone	*zone;
+	void	*result;
 
-  if (!up) {
-    pthread_mutex_unlock(&g_mutex);
-    return (NULL);
-  }
+	zone = g_zones;
+	while (zone)
+	{
+		if (zone->type == type)
+		{
+			result = allocate_from_zone(zone, nunits);
+			if (result)
+				return (result);
+		}
+		zone = zone->next;
+	}
+	return (NULL);
+}
 
-  if (type != LARGE) {
-    p = up;
-    if (p->s.size > nunits) {
-      p->s.size -= nunits;
-      p += p->s.size;
-      p->s.size = nunits;
-    }
+static void	*allocate_new_zone(t_zone_type type, size_t nunits)
+{
+	t_header	*up;
 
-    p->s.free = 0;
-    pthread_mutex_unlock(&g_mutex);
+	up = morecore(type, nunits);
+	if (!up)
+		return (NULL);
+	if (type != LARGE && up->s.size > nunits)
+	{
+		up->s.size -= nunits;
+		up += up->s.size;
+		up->s.size = nunits;
+	}
+	up->s.free = 0;
+	return (up + 1);
+}
 
-    return (void *)(p + 1);
-  }
+void	*malloc(size_t nbytes)
+{
+	size_t		nunits;
+	t_zone_type	type;
+	void		*result;
 
-  pthread_mutex_unlock(&g_mutex);
-  return (void *)(up + 1);
+	if (!nbytes)
+		return (NULL);
+	nunits = (nbytes + sizeof(t_header) - 1) / sizeof(t_header) + 1;
+	type = get_zone_type(nbytes);
+	pthread_mutex_lock(&g_mutex);
+	if (type != LARGE)
+	{
+		result = find_and_allocate(type, nunits);
+		if (result)
+		{
+			pthread_mutex_unlock(&g_mutex);
+			return (result);
+		}
+	}
+	result = allocate_new_zone(type, nunits);
+	pthread_mutex_unlock(&g_mutex);
+	return (result);
 }

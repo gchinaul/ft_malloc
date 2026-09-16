@@ -1,103 +1,106 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   main.c                                             :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: gchinaul <gchinaul@student.42nice.fr>      +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/09/16 16:17:32 by gchinaul          #+#    #+#             */
+/*   Updated: 2026/09/16 16:17:32 by gchinaul         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
 #include "malloc.h"
-#include <string.h>
-#include <stdio.h>
 #include <assert.h>
+#include <stdio.h>
+#include <string.h>
 
-int main(void) {
-    printf("========================================\n");
-    printf("1. TEST DES ALLOCATIONS (TINY, SMALL, LARGE)\n");
-    printf("========================================\n");
-    
-    char *tiny = malloc(64);      // TINY (<= 992 octets)
-    char *small = malloc(4000);   // SMALL (<= 128 Ko)
-    char *large = malloc(200000); // LARGE (> 128 Ko)
+static void	test_allocations(char **tiny, char **small, char **large)
+{
+	int	*array;
+	int	i;
 
-    assert(tiny != NULL);
-    assert(small != NULL);
-    assert(large != NULL);
+	printf("1 Alloc (TINY, SMALL, LARGE)\n");
+	*tiny = malloc(64);
+	*small = malloc(4000);
+	*large = malloc(200000);
+	assert(*tiny && *small && *large);
+	strcpy(*tiny, "Hello TINY");
+	strcpy(*small, "Hello SMALL");
+	strcpy(*large, "Hello LARGE");
+	printf("tiny: %s | small: %s | large: %s\n", *tiny, *small, *large);
+	show_alloc_mem();
+	printf("\n2, CALLOC (INIT A ZERO)\n");
+	array = calloc(50, sizeof(int));
+	assert(array);
+	i = 0;
+	while (i < 50)
+	{
+		assert(array[i] == 0);
+		i++;
+	}
+	show_alloc_mem();
+	free(array);
+}
 
-    strcpy(tiny, "Hello TINY !");
-    strcpy(small, "Hello SMALL !");
-    strcpy(large, "Hello LARGE !");
+static char	*test_realloc(char *tiny, char **rf)
+{
+	printf("\n3 REALLOC\n");
+	tiny = realloc(tiny, 512);
+	assert(tiny);
+	strcpy(tiny, "Hello TINY -> realloc");
+	printf("tiny realloc : %s\n", tiny);
+	show_alloc_mem();
+	printf("\n4 REALLOC\n");
+	*rf = malloc(40);
+	assert(*rf);
+	*rf = realloc(*rf, 1024);
+	assert(*rf);
+	printf("reallocf success\n");
+	return (tiny);
+}
 
-    printf("tiny  : %s\n", tiny);
-    printf("small : %s\n", small);
-    printf("large : %s\n", large);
+static void	test_free(void *tiny, void *small, void *large, void *rf)
+{
+	printf("\n5 FREE\n");
+	free(small);
+	free(rf);
+	show_alloc_mem();
+	printf("\n6 TOTAL FREE\n");
+	free(tiny);
+	free(large);
+	show_alloc_mem();
+}
 
-    // init memory
-    show_alloc_mem();
+static void	test_bonus(void)
+{
+	char	*p1;
+	char	*p2;
+	char	*p3;
 
-    printf("\n========================================\n");
-    printf("2. TEST DE CALLOC (Initialisation à 0)\n");
-    printf("========================================\n");
-    
-    int *array = calloc(50, sizeof(int));
-    assert(array != NULL);
-    
-    // 0
-    for (int i = 0; i < 50; i++) {
-        assert(array[i] == 0);
-    }
-    printf("calloc validé : les 50 entiers sont à 0.\n");
-    show_alloc_mem();
+	printf("\n7 Bonus\n");
+	p1 = malloc(128);
+	p2 = malloc(256);
+	p3 = malloc(512);
+	assert(p1 && p2 && p3);
+	free(p2);
+	show_alloc_mem_ex();
+	free(p1);
+	free(p3);
+	printf("super tout marche\n");
+}
 
-    printf("\n========================================\n");
-    printf("3. TEST DE REALLOC (Agrandissement)\n");
-    printf("========================================\n");
-    
-    tiny = realloc(tiny, 512);
-    assert(tiny != NULL);
-    strcat(tiny, " -> Agrandissement reussi sans perdre les donnees !");
-    printf("tiny realloc : %s\n", tiny);
+int	main(void)
+{
+	char	*tiny;
+	char	*small;
+	char	*large;
+	char	*rf;
 
-    show_alloc_mem();
-
-    printf("\n========================================\n");
-    printf("4. TEST DE REALLOCF\n");
-    printf("========================================\n");
-    
-    char *rf = malloc(100);
-    assert(rf != NULL);
-    rf = reallocf(rf, 1024);
-    assert(rf != NULL);
-    printf("reallocf effectue avec succes.\n");
-
-    printf("\n========================================\n");
-    printf("5. LIBERATION PARTIELLE (FREE)\n");
-    printf("========================================\n");
-    
-    free(small);
-    free(array);
-    free(rf);
-
-    //  'tiny' and 'large'
-    show_alloc_mem();
-
-    printf("\n========================================\n");
-    printf("6. LIBERATION TOTALE\n");
-    printf("========================================\n");
-    
-    free(tiny);
-    free(large);
-
-    // 0 bytes
-    show_alloc_mem();
-
-    printf("\n========================================\n");
-    printf("7. TEST DU BONUS : SHOW_ALLOC_MEM_EX\n");
-    printf("========================================\n");
-    
-    char *p1 = malloc(128);
-    char *p2 = malloc(256);
-    char *p3 = malloc(512);
-
-    free(p2);
-
-    show_alloc_mem_ex();
-
-    free(p1);
-    free(p3);
-
-    printf("\n✨ Tous les tests ont ete passes avec succes !\n");
-    return (0);
+	test_allocations(&tiny, &small, &large);
+	rf = NULL;
+	tiny = test_realloc(tiny, &rf);
+	test_free(tiny, small, large, rf);
+	test_bonus();
+	return (0);
 }

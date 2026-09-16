@@ -1,45 +1,56 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   realloc.c                                          :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: gchinaul <gchinaul@student.42nice.fr>      +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/09/16 16:17:32 by gchinaul          #+#    #+#             */
+/*   Updated: 2026/09/16 16:17:32 by gchinaul         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
 #include "malloc.h"
 
-// Reallocates a memory block  to a new size
-void
-*realloc(void *ptr, size_t size) {
+/*
+ * Reallocate a memory block while preserving its existing contents.
+ */
+void	*realloc(void *ptr, size_t size)
+{
+	t_header	*bp;
+	size_t		old_size;
+	void		*new_ptr;
 
-    if (!ptr) {
-        return malloc(size);
-    }
-
-    if (size == 0) {
-        free(ptr);
-        return (NULL);
-    }
-
-    Header *bp = (Header *)ptr - 1;
-    size_t old_size = (bp->s.size - 1) * sizeof(Header);
-
-    if (old_size >= size) {
-        return (ptr);
-    }
-
-    void *new_ptr = malloc(size);
-    if (!new_ptr) {
-        return (NULL);
-    }
-
-    memcpy(new_ptr, ptr, old_size);
-    free(ptr);
-
-    return (new_ptr);
+	if (!ptr)
+		return (malloc(size));
+	if (size == 0)
+	{
+		free(ptr);
+		return (NULL);
+	}
+	bp = (t_header *)ptr - 1;
+	old_size = (bp->s.size - 1) * sizeof(t_header);
+	if (old_size >= size)
+		return (ptr);
+	new_ptr = malloc(size);
+	if (!new_ptr)
+		return (NULL);
+	memcpy(new_ptr, ptr, old_size);
+	free(ptr);
+	return (new_ptr);
 }
 
-// Reallocates a memory, automatically freeing the old pointer on failure
-void
-*reallocf(void *ptr, size_t size) {
+/*
+ * Reallocate a block and free the original block if allocation fails.
+ */
+void	*reallocf(void *ptr, size_t size)
+{
+	void	*new_ptr;
 
-    void *new_ptr = realloc(ptr, size);
-
-    if (!new_ptr && size != 0 && ptr != NULL) {
-        free(ptr);
-    }
-
-    return (new_ptr);
+	new_ptr = realloc(ptr, size);
+	if (!new_ptr && size != 0 && ptr != NULL)
+	{
+		free(ptr);
+	}
+	return (new_ptr);
 }
