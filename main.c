@@ -83,6 +83,21 @@ int main(void) {
     // 0 bytes
     show_alloc_mem();
 
+    printf("\n========================================\n");
+    printf("7. TEST DU BONUS : SHOW_ALLOC_MEM_EX\n");
+    printf("========================================\n");
+    
+    char *p1 = malloc(128);
+    char *p2 = malloc(256);
+    char *p3 = malloc(512);
+
+    free(p2);
+
+    show_alloc_mem_ex();
+
+    free(p1);
+    free(p3);
+
     printf("\n✨ Tous les tests ont ete passes avec succes !\n");
     return (0);
 }
