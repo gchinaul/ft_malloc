@@ -54,7 +54,7 @@ typedef struct s_zone
 	struct s_zone		*next;
 	t_header			base;
 	t_header			*freep;
-  char          __pad[8];
+  char          __pad[16];
 }						t_zone;
 
 extern t_zone			*g_zones;
