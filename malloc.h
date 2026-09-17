@@ -37,6 +37,7 @@ typedef union u_header
 		int				free;
 	} s;
 	t_align				x;
+  char          __pad[32];
 }						t_header;
 
 typedef enum e_zone_type
@@ -53,6 +54,7 @@ typedef struct s_zone
 	struct s_zone		*next;
 	t_header			base;
 	t_header			*freep;
+  char          __pad[8];
 }						t_zone;
 
 extern t_zone			*g_zones;

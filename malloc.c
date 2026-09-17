@@ -13,7 +13,7 @@
 #include "malloc.h"
 
 t_zone				*g_zones = NULL;
-pthread_mutex_t		g_mutex = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t		g_mutex = PTHREAD_RECURSIVE_MUTEX_INITIALIZER_NP;
 
 static t_zone_type	get_zone_type(size_t nbytes)
 {

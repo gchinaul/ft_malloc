@@ -32,7 +32,7 @@ size_t	get_zone_total_size(t_zone_type type, size_t units)
 		target = 100 * (1024 + sizeof(t_header)) + sizeof(t_zone);
 	}
 	else
-		target = units + sizeof(t_header) + sizeof(t_zone) + sizeof(t_header);
+		target = units * sizeof(t_header) + sizeof(t_zone) + sizeof(t_header);
 	if (type != LARGE)
 	{
 		needed = units * sizeof(t_header) + sizeof(t_zone);
