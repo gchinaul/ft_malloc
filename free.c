@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   free.c                                             :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: gchinaul <gchinaul@student.42nice.fr>      +#+  +:+       +#+        */
+/*   By: g <g@student.42.fr>                        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/16 16:17:32 by gchinaul          #+#    #+#             */
-/*   Updated: 2026/09/16 16:17:32 by gchinaul         ###   ########.fr       */
+/*   Updated: 2026/09/18 20:45:35 by g                ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -81,18 +81,14 @@ void	free(void *ptr)
 	pthread_mutex_lock(&g_mutex);
 	block = (t_header *)ptr - 1;
 	zone = find_target_zone(ptr);
-	if (!zone)
-	{
-		pthread_mutex_unlock(&g_mutex);
-		return ;
-	}
-	if (zone->type == LARGE)
+	if (zone && zone->type == LARGE)
 	{
 		unlink_large_zone(zone);
-		pthread_mutex_unlock(&g_mutex);
-		return ;
 	}
-	block->s.free = 1;
-	merge_free_block(zone, block);
+	else if (zone && !block->s.free)
+	{
+		block->s.free = 1;
+		merge_free_block(zone, block);
+	}
 	pthread_mutex_unlock(&g_mutex);
 }

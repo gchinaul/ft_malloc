@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   malloc.h                                           :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: gchinaul <gchinaul@student.42nice.fr>      +#+  +:+       +#+        */
+/*   By: g <g@student.42.fr>                        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/16 16:17:32 by gchinaul          #+#    #+#             */
-/*   Updated: 2026/09/16 16:17:32 by gchinaul         ###   ########.fr       */
+/*   Updated: 2026/09/18 21:10:34 by g                ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -37,7 +37,7 @@ typedef union u_header
 		int				free;
 	} s;
 	t_align				x;
-  char          __pad[32];
+	char				__pad[32];
 }						t_header;
 
 typedef enum e_zone_type
@@ -54,7 +54,6 @@ typedef struct s_zone
 	struct s_zone		*next;
 	t_header			base;
 	t_header			*freep;
-  char          __pad[16];
 }						t_zone;
 
 extern t_zone			*g_zones;
