@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   malloc.c                                           :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: gchinaul <gchinaul@student.42nice.fr>      +#+  +:+       +#+        */
+/*   By: g <g@student.42.fr>                        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/09/16 16:17:32 by gchinaul          #+#    #+#             */
-/*   Updated: 2026/09/16 16:17:32 by gchinaul         ###   ########.fr       */
+/*   Updated: 2026/09/20 16:36:45 by g                ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -95,9 +95,11 @@ void	*malloc(size_t nbytes)
 	t_zone_type	type;
 	void		*result;
 
-	if (!nbytes)
+	if (nbytes == 0 || (nbytes > SIZE_MAX - sizeof(t_header) + 1))
 		return (NULL);
 	nunits = (nbytes + sizeof(t_header) - 1) / sizeof(t_header) + 1;
+	if (nunits > SIZE_MAX / sizeof(t_header))
+		return (NULL);
 	type = get_zone_type(nbytes);
 	pthread_mutex_lock(&g_mutex);
 	if (type != LARGE)
